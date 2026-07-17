@@ -23,7 +23,15 @@ Handler = Callable[[EventEnvelope], Awaitable[None]]
 class EventBus:
     def __init__(self, redis_url: str, stream: str = DEFAULT_STREAM) -> None:
         self.stream = stream
-        self._redis: aioredis.Redis = aioredis.from_url(redis_url, decode_responses=True)
+        # socket_timeout must stay None: consume() issues blocking XREADGROUP
+        # calls, and a client-side read timeout would tear the socket down
+        # mid-block (observed with redis-py 8 defaults).
+        self._redis: aioredis.Redis = aioredis.from_url(
+            redis_url,
+            decode_responses=True,
+            socket_timeout=None,
+            socket_connect_timeout=10,
+        )
 
     async def publish(self, envelope: EventEnvelope) -> str:
         # decode_responses=True makes every reply str, but redis-py's stubs
@@ -57,11 +65,14 @@ class EventBus:
         *,
         block_ms: int = 5000,
         stop: asyncio.Event | None = None,
+        retry_delay: float = 1.0,
     ) -> None:
         """Consume new events in ``group`` until ``stop`` is set.
 
         Entries are XACKed after the handler returns; malformed entries are
-        acked and skipped so they can never wedge the group.
+        acked and skipped so they can never wedge the group. Transient Redis
+        errors (timeouts, dropped connections) are logged and retried after
+        ``retry_delay`` seconds — the loop must outlive Redis restarts.
         """
         try:
             await self._redis.xgroup_create(self.stream, group, id="0", mkstream=True)
@@ -70,12 +81,17 @@ class EventBus:
                 raise
 
         while stop is None or not stop.is_set():
-            response = cast(
-                list[tuple[str, list[tuple[str, dict[str, str]]]]] | None,
-                await self._redis.xreadgroup(
-                    group, consumer, {self.stream: ">"}, count=10, block=block_ms
-                ),
-            )
+            try:
+                response = cast(
+                    list[tuple[str, list[tuple[str, dict[str, str]]]]] | None,
+                    await self._redis.xreadgroup(
+                        group, consumer, {self.stream: ">"}, count=10, block=block_ms
+                    ),
+                )
+            except (TimeoutError, aioredis.ConnectionError, aioredis.TimeoutError) as exc:
+                logger.warning("event bus read failed (%s); retrying", exc)
+                await asyncio.sleep(retry_delay)
+                continue
             for _stream, entries in response or []:
                 for entry_id, fields in entries:
                     envelope = self._parse(entry_id, fields)

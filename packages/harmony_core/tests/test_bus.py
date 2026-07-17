@@ -60,6 +60,36 @@ async def test_consume_delivers_and_acks(bus: EventBus) -> None:
     assert pending["pending"] == 0
 
 
+async def test_consume_retries_after_transient_redis_error(bus: EventBus) -> None:
+    event = make_event()
+    await bus.publish(event)
+
+    real_xreadgroup = bus._redis.xreadgroup  # type: ignore[attr-defined]
+    calls = {"n": 0}
+
+    async def flaky_xreadgroup(*args: object, **kwargs: object) -> object:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise TimeoutError("simulated socket timeout")
+        return await real_xreadgroup(*args, **kwargs)
+
+    bus._redis.xreadgroup = flaky_xreadgroup  # type: ignore[attr-defined]
+
+    received: list[EventEnvelope] = []
+    stop = asyncio.Event()
+
+    async def handler(envelope: EventEnvelope) -> None:
+        received.append(envelope)
+        stop.set()
+
+    await asyncio.wait_for(
+        bus.consume("test-group", "c1", handler, block_ms=50, stop=stop, retry_delay=0.01),
+        timeout=5,
+    )
+    assert [e.event_id for e in received] == [event.event_id]
+    assert calls["n"] >= 2
+
+
 async def test_consume_skips_malformed_entries(bus: EventBus) -> None:
     await bus._redis.xadd(bus.stream, {"data": "not json"})  # type: ignore[attr-defined]
     good = make_event()
