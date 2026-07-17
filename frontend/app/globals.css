@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+/* Harmony OS design tokens — Fey × Apple × Linear (docs/SPEC.md §10) */
+:root {
+  --bg: #09090b;
+  --bg-soft: #0f1115;
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface-strong: rgba(255, 255, 255, 0.06);
+  --border-soft: rgba(255, 255, 255, 0.07);
+  --text: #f4f4f5;
+  --text-muted: #8b8b93;
+  --accent: #4f8dff; /* electric blue */
+  --accent-ice: #a8c7ff;
+  --success: #2fbf8f; /* emerald */
+  --warning: #e8a33d; /* amber */
+  --danger: #e06c5e; /* muted coral */
+  --info: #9a8cff; /* soft violet */
+  --radius-card: 24px;
+  --radius-pill: 999px;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 70% -10%, rgba(79, 141, 255, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, rgba(154, 140, 255, 0.05), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: Inter, "SF Pro Display", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+.glass {
+  background: var(--surface);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-card);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 24px 60px -30px rgba(0, 0, 0, 0.7);
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.glass:hover {
+  transform: translateY(-2px);
+  background: var(--surface-strong);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}

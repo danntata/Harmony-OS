@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install -U pip
+          pip install -e "packages/harmony_core[dev]" -e "services/api[dev]" -e "services/orchestrator[dev]"
+      - name: Lint
+        run: python -m ruff check packages services
+      - name: Typecheck
+        run: python -m mypy packages/harmony_core/harmony_core services/api/app services/orchestrator/orchestrator
+      - name: Tests
+        run: python -m pytest -q
+      - name: Dependency audit
+        run: |
+          pip install pip-audit
+          pip-audit --skip-editable || true  # advisory for now; blocking from Phase 2
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Build
+        run: npm run build
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build api image
+        run: docker build -f services/api/Dockerfile -t harmony-api:ci .
+      - name: Build orchestrator image
+        run: docker build -f services/orchestrator/Dockerfile -t harmony-orchestrator:ci .
+      - name: Trivy scan (advisory)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: harmony-api:ci
+          exit-code: "0"
+          severity: HIGH,CRITICAL
