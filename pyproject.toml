@@ -1,0 +1,15 @@
+# Repo-level tool configuration (this file defines no package).
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = [
+    "packages/harmony_core/tests",
+    "services/api/tests",
+    "services/orchestrator/tests",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.mypy]
+strict = true
