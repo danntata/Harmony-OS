@@ -77,6 +77,13 @@ class TradePlanV1(BaseModel):
 class TradeApprovedV1(BaseModel):
     plan_event_id: UUID
     checks: dict[str, Literal["pass", "fail"]]
+    # Executable order snapshot (additive, optional) so the Broker Gateway can
+    # act on the approval without re-reading the plan.
+    symbol: str | None = None
+    direction: Direction | None = None
+    position_size: Decimal | None = None
+    entry: Decimal | None = None
+    mode: TradeMode | None = None
 
 
 class TradeRejectedV1(BaseModel):

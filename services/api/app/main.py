@@ -18,7 +18,7 @@ from app.db import init_db, make_engine, make_session_factory
 from app.deps import require_role
 from app.models import Role
 from app.ratelimit import RateLimiter
-from app.routes import auth, vault
+from app.routes import auth, risk, vault
 from app.secrets_store import SecretsStore
 from app.security import decode_access_token
 from harmony_core import EventEnvelope, validate_envelope
@@ -47,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(vault.router)
+    app.include_router(risk.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

@@ -37,7 +37,9 @@ e.g. `yahoo`/`synthetic`; surfaced in the UI for honest source labeling).
 
 ### `trade.approved.v1` / `trade.rejected.v1` — source: `harmony-risk`
 `plan_event_id` (UUID), `checks` (map check-name→`pass`|`fail`), and for
-rejections a `reason` (string).
+rejections a `reason` (string). Approvals additionally carry an optional
+executable order snapshot (`symbol`, `direction`, `position_size`, `entry`,
+`mode`) so the Broker Gateway can act on the approval directly.
 
 ### `trade.executed.v1` — source: `broker-gateway`
 `plan_event_id` (UUID), `broker` (string), `order_id` (string), `status`

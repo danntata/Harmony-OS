@@ -9,6 +9,8 @@ testpaths = [
     "services/fincept-bridge/tests",
     "services/tradingagents/tests",
     "services/vibetrading/tests",
+    "services/risk-engine/tests",
+    "services/broker-gateway/tests",
 ]
 
 [tool.ruff]
