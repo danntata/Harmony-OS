@@ -33,6 +33,11 @@ class EventBus:
             socket_connect_timeout=10,
         )
 
+    @property
+    def redis(self) -> aioredis.Redis:
+        """The underlying client, for co-located redis uses (rate limiting)."""
+        return self._redis
+
     async def publish(self, envelope: EventEnvelope) -> str:
         # decode_responses=True makes every reply str, but redis-py's stubs
         # keep the bytes|str unions — hence the casts throughout.

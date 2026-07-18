@@ -17,7 +17,7 @@ from app.security import (
     verify_totp,
 )
 
-SECRET = "test-secret"
+SECRET = "0" * 64  # production secrets are 64 hex chars; keep tests above the HMAC floor
 
 
 def test_password_hash_and_verify() -> None:

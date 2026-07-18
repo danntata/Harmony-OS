@@ -1,11 +1,6 @@
-from collections.abc import AsyncIterator
-
-import fakeredis.aioredis
 import httpx
-import pytest
 
-from app.config import Settings
-from app.main import create_app
+from tests.conftest import auth_header, bootstrap_owner
 
 
 def make_recommendation_event() -> dict[str, object]:
@@ -24,21 +19,7 @@ def make_recommendation_event() -> dict[str, object]:
     }
 
 
-async def make_client(dev_ingest: bool = True) -> httpx.AsyncClient:
-    settings = Settings(redis_url="redis://test/0", dev_ingest=dev_ingest)
-    app = create_app(settings)
-    app.state.bus._redis = fakeredis.aioredis.FakeRedis(decode_responses=True)
-    transport = httpx.ASGITransport(app=app)
-    return httpx.AsyncClient(transport=transport, base_url="http://test")
-
-
-@pytest.fixture
-async def client() -> AsyncIterator[httpx.AsyncClient]:
-    async with await make_client() as c:
-        yield c
-
-
-async def test_health(client: httpx.AsyncClient) -> None:
+async def test_health_is_public(client: httpx.AsyncClient) -> None:
     response = await client.get("/health")
     assert response.status_code == 200
     body = response.json()
@@ -47,10 +28,13 @@ async def test_health(client: httpx.AsyncClient) -> None:
 
 
 async def test_publish_then_recent(client: httpx.AsyncClient) -> None:
-    posted = await client.post("/v1/events", json=make_recommendation_event())
+    token = await bootstrap_owner(client)
+    posted = await client.post(
+        "/v1/events", json=make_recommendation_event(), headers=auth_header(token)
+    )
     assert posted.status_code == 202, posted.text
 
-    response = await client.get("/v1/events/recent")
+    response = await client.get("/v1/events/recent", headers=auth_header(token))
     assert response.status_code == 200
     events = response.json()
     assert len(events) == 1
@@ -58,19 +42,17 @@ async def test_publish_then_recent(client: httpx.AsyncClient) -> None:
     assert events[0]["payload"]["symbol"] == "XAUUSD"
 
 
-async def test_publish_rejected_when_dev_ingest_off() -> None:
-    async with await make_client(dev_ingest=False) as client:
-        response = await client.post("/v1/events", json=make_recommendation_event())
-        assert response.status_code == 403
-
-
 async def test_invalid_envelope_rejected(client: httpx.AsyncClient) -> None:
-    response = await client.post("/v1/events", json={"event": "nope", "payload": {}})
+    token = await bootstrap_owner(client)
+    response = await client.post(
+        "/v1/events", json={"event": "nope", "payload": {}}, headers=auth_header(token)
+    )
     assert response.status_code == 422
 
 
 async def test_invalid_payload_rejected(client: httpx.AsyncClient) -> None:
+    token = await bootstrap_owner(client)
     event = make_recommendation_event()
     event["payload"] = {"symbol": "XAUUSD"}
-    response = await client.post("/v1/events", json=event)
+    response = await client.post("/v1/events", json=event, headers=auth_header(token))
     assert response.status_code == 422

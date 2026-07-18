@@ -1,4 +1,4 @@
-"""FastAPI gateway: health, recent events, WebSocket stream, dev ingestion."""
+"""FastAPI gateway: auth, vault, health, events, WebSocket stream."""
 
 from __future__ import annotations
 
@@ -8,11 +8,19 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 
+import jwt as pyjwt
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
 from app import __version__
 from app.config import Settings, load_settings
+from app.db import init_db, make_engine, make_session_factory
+from app.deps import require_role
+from app.models import Role
+from app.ratelimit import RateLimiter
+from app.routes import auth, vault
+from app.secrets_store import SecretsStore
+from app.security import decode_access_token
 from harmony_core import EventEnvelope, validate_envelope
 from harmony_core.bus import EventBus
 
@@ -24,23 +32,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        await init_db(app.state.engine)
         yield
         await app.state.bus.close()
+        await app.state.engine.dispose()
 
     app = FastAPI(title="Harmony OS API", version=__version__, lifespan=lifespan)
-    app.state.bus = EventBus(settings.redis_url)
     app.state.settings = settings
+    app.state.secrets = SecretsStore(settings.secrets_dir)
+    app.state.bus = EventBus(settings.redis_url)
+    app.state.engine = make_engine(settings.database_url)
+    app.state.session_factory = make_session_factory(app.state.engine)
+    app.state.limiter = RateLimiter(app.state.bus.redis)
+
+    app.include_router(auth.router)
+    app.include_router(vault.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok", "service": "api", "version": __version__}
 
-    @app.get("/v1/events/recent")
+    @app.get("/v1/events/recent", dependencies=[require_role(Role.VIEWER)])
     async def recent_events(limit: int = 50) -> list[dict[str, Any]]:
         events = await app.state.bus.read_recent(count=min(limit, 200))
         return [event.model_dump(mode="json") for event in events]
 
-    @app.post("/v1/events", status_code=202)
+    @app.post("/v1/events", status_code=202, dependencies=[require_role(Role.OWNER)])
     async def publish_event(body: dict[str, Any]) -> dict[str, str]:
         if not settings.dev_ingest:
             raise HTTPException(status_code=403, detail="dev ingestion is disabled")
@@ -53,6 +70,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.websocket("/v1/stream")
     async def stream(websocket: WebSocket) -> None:
+        # Authenticate before accepting: token arrives as ?token= (browsers
+        # can't set Authorization on WebSocket handshakes).
+        token = websocket.query_params.get("token")
+        if not token:
+            await websocket.close(code=4401)
+            return
+        try:
+            decode_access_token(token, app.state.secrets.jwt_secret)
+        except pyjwt.InvalidTokenError:
+            await websocket.close(code=4401)
+            return
+
         await websocket.accept()
         stop = asyncio.Event()
 
@@ -60,12 +89,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await websocket.send_text(envelope.model_dump_json())
 
         consumer = f"ws-{uuid.uuid4().hex[:8]}"
-        task = asyncio.create_task(
-            app.state.bus.consume("api-ws", consumer, forward, stop=stop)
-        )
+        task = asyncio.create_task(app.state.bus.consume("api-ws", consumer, forward, stop=stop))
         try:
             while True:
-                await websocket.receive_text()  # keepalive / client pings
+                await websocket.receive_text()
         except WebSocketDisconnect:
             pass
         finally:
