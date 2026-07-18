@@ -123,6 +123,18 @@ services:
     networks: [harmony]
     restart: unless-stopped
 
+  # Optional Fincept Workspace (Qt GUI via Xvfb + noVNC). Off by default; enable
+  # with `--profile fincept-gui`. Scaffold only — see docs/fincept-gui.md. The
+  # headless pipeline (fincept-bridge) never depends on this.
+  fincept-gui:
+    profiles: ["fincept-gui"]
+    build:
+      context: infra/fincept-gui
+    ports:
+      - "127.0.0.1:${NOVNC_PORT:-6080}:6080"
+    networks: [harmony]
+    restart: unless-stopped
+
 networks:
   harmony:
 
