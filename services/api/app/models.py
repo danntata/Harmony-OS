@@ -70,6 +70,37 @@ class VaultSecret(Base):
     )
 
 
+class ProviderProfile(Base):
+    __tablename__ = "provider_profiles"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    name: Mapped[str] = mapped_column(String(120), unique=True)
+    provider: Mapped[str] = mapped_column(String(64))
+    model: Mapped[str] = mapped_column(String(160))
+    base_url: Mapped[str | None] = mapped_column(String(500), default=None)
+    # References a VaultSecret by id; the plaintext key never lives here.
+    api_key_ref: Mapped[str | None] = mapped_column(String(36), default=None)
+    deep_model: Mapped[str | None] = mapped_column(String(160), default=None)
+    quick_model: Mapped[str | None] = mapped_column(String(160), default=None)
+    is_active: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class UsageRecord(Base):
+    __tablename__ = "usage_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    day: Mapped[str] = mapped_column(String(10), index=True)  # YYYY-MM-DD for aggregation
+    provider: Mapped[str] = mapped_column(String(64), index=True)
+    model: Mapped[str] = mapped_column(String(160))
+    role: Mapped[str | None] = mapped_column(String(16), default=None)  # deep | quick
+    input_tokens: Mapped[int] = mapped_column(default=0)
+    output_tokens: Mapped[int] = mapped_column(default=0)
+
+
 class AuditEvent(Base):
     __tablename__ = "audit_events"
 
