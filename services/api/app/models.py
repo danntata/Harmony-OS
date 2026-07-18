@@ -101,6 +101,30 @@ class UsageRecord(Base):
     output_tokens: Mapped[int] = mapped_column(default=0)
 
 
+class UpstreamPin(Base):
+    __tablename__ = "upstream_pins"
+
+    repo: Mapped[str] = mapped_column(String(32), primary_key=True)
+    version: Mapped[str | None] = mapped_column(String(64), default=None)
+    image_tag: Mapped[str | None] = mapped_column(String(200), default=None)
+    known_good: Mapped[list[str]] = mapped_column(JSON, default=list)  # last-2 images
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class UpdateHistory(Base):
+    __tablename__ = "update_history"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    repo: Mapped[str] = mapped_column(String(32), index=True)
+    from_version: Mapped[str | None] = mapped_column(String(64), default=None)
+    to_version: Mapped[str] = mapped_column(String(64))
+    outcome: Mapped[str] = mapped_column(String(32))
+    actor: Mapped[str] = mapped_column(String(255))
+
+
 class AuditEvent(Base):
     __tablename__ = "audit_events"
 
