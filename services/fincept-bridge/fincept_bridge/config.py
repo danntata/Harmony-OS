@@ -1,7 +1,8 @@
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -9,14 +10,15 @@ class Settings(BaseSettings):
 
     redis_url: str = "redis://redis:6379/0"
     provider: str = "synthetic"
-    watchlist: list[str] = ["BTC-USD", "AAPL"]
+    # NoDecode: keep pydantic-settings from JSON-parsing the env value so the
+    # validator below can accept a plain comma-separated list.
+    watchlist: Annotated[list[str], NoDecode] = ["BTC-USD", "AAPL"]
     poll_interval_s: int = 30
     heartbeat_file: Path = Path("/tmp/fincept-bridge-alive")
 
     @field_validator("watchlist", mode="before")
     @classmethod
     def _split_csv(cls, value: object) -> object:
-        # Accept a comma-separated env string as well as a real list.
         if isinstance(value, str):
             return [s.strip() for s in value.split(",") if s.strip()]
         return value

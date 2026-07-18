@@ -66,6 +66,23 @@ services:
     networks: [harmony]
     restart: unless-stopped
 
+  fincept-bridge:
+    build:
+      context: .
+      dockerfile: services/fincept-bridge/Dockerfile
+    environment:
+      HARMONY_REDIS_URL: redis://redis:6379/0
+      # Default provider is offline/synthetic so the stack demos with no network
+      # or API keys. Switch to real Yahoo data with HARMONY_PROVIDER=yahoo.
+      HARMONY_PROVIDER: ${HARMONY_PROVIDER:-synthetic}
+      HARMONY_WATCHLIST: ${HARMONY_WATCHLIST:-BTC-USD,AAPL,EURUSD=X}
+      HARMONY_POLL_INTERVAL_S: ${HARMONY_POLL_INTERVAL_S:-30}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [harmony]
+    restart: unless-stopped
+
   frontend:
     build:
       context: frontend
