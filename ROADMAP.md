@@ -16,7 +16,7 @@ implementation plan under `docs/superpowers/plans/`.
 | 7 | AI Provider Gateway | Provider profiles in Postgres, key vault refs, per-role routing (deep/quick), propagation to services, fallback chain, cost & usage panel | **Done** 2026-07-18 |
 | 8 | Update Orchestrator | Pinned-version tracking, GitHub Releases checks, changelog rendering, health-gated deploys, automatic rollback, System page | **Done** 2026-07-18 (System page UI in Phase 9) |
 | 9 | Mission Control UI buildout | Four-panel dashboard, live pipeline view, Explain This Trade, workspaces, full design language | **Done** 2026-07-18 (core; deeper workspace embeds + Explain-This-Trade tracked in Phase 10) |
-| 10 | Features & polish | Journal, performance analytics, strategy library, prompt-to-strategy, notifications, watchlists, calendar, backup/restore, runbook, ASVS L2 checklist | **In progress** |
+| 10 | Features & polish | Journal, performance analytics, strategy library, prompt-to-strategy, notifications, watchlists, calendar, backup/restore, runbook, ASVS L2 checklist | **Core done** 2026-07-18 — trading journal (auto-capture + summary), backup/restore, ASVS L2 checklist, runbook, README. Remaining §11 grab-bag (deep analytics, strategy library, prompt-to-strategy, notifications, watchlists, calendar, trade replay) and deep workspace embeds (noVNC Fincept, TradingAgents Console, Vibe Studio) are follow-ups — several need the real upstream services/keys. |
 
 ## Hard rules carried through every phase
 
