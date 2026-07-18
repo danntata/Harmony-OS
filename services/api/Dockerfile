@@ -10,6 +10,10 @@ FROM python:3.12-slim
 RUN useradd --system --create-home harmony
 COPY --from=build /opt/venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH
+# Seed the secrets mount point with harmony ownership so the fresh named
+# volume inherits it (Docker copies dir ownership into an empty volume).
+RUN mkdir -p /secrets && chown harmony:harmony /secrets
+ENV HARMONY_SECRETS_DIR=/secrets
 USER harmony
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \

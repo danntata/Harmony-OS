@@ -73,13 +73,13 @@ async def test_refresh_rotates_and_revokes_old(client: httpx.AsyncClient) -> Non
 
     # Replay the real ORIGINAL (now rotated) token → theft signal, family revoked.
     client.cookies.clear()
-    client.cookies.set("harmony_refresh", original, domain="test", path="/v1/auth")
+    client.cookies.set("harmony_refresh", original, domain="test", path="/")
     replay = await client.post("/v1/auth/refresh", headers={"X-Harmony-Csrf": "1"})
     assert replay.status_code == 401
 
     # The previously-legitimate rotated token is now dead too (family revoked).
     client.cookies.clear()
-    client.cookies.set("harmony_refresh", rotated, domain="test", path="/v1/auth")
+    client.cookies.set("harmony_refresh", rotated, domain="test", path="/")
     dead = await client.post("/v1/auth/refresh", headers={"X-Harmony-Csrf": "1"})
     assert dead.status_code == 401
 

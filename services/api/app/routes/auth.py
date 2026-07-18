@@ -55,6 +55,13 @@ async def _check_rate_limit(request: Request) -> None:
         raise HTTPException(status_code=429, detail="too many requests")
 
 
+# Path is "/" because Nginx serves the API under /api and strips the prefix
+# before it reaches the app — a path-scoped cookie would never be sent back.
+# Defense in depth still holds: httponly + Secure + SameSite=Strict, plus the
+# CSRF header required on /refresh.
+REFRESH_COOKIE_PATH = "/"
+
+
 def _set_refresh_cookie(request: Request, response: Response, raw_token: str) -> None:
     response.set_cookie(
         REFRESH_COOKIE,
@@ -63,7 +70,7 @@ def _set_refresh_cookie(request: Request, response: Response, raw_token: str) ->
         httponly=True,
         secure=request.app.state.settings.secure_cookies,
         samesite="strict",
-        path="/v1/auth",
+        path=REFRESH_COOKIE_PATH,
     )
 
 
@@ -204,7 +211,7 @@ async def logout(request: Request, response: Response, session: SessionDep) -> N
             .values(revoked_at=datetime.now(UTC))
         )
         await session.commit()
-    response.delete_cookie(REFRESH_COOKIE, path="/v1/auth")
+    response.delete_cookie(REFRESH_COOKIE, path=REFRESH_COOKIE_PATH)
 
 
 class MeResponse(BaseModel):

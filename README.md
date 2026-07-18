@@ -22,11 +22,21 @@ Full specification: [docs/SPEC.md](docs/SPEC.md) · Build phases: [ROADMAP.md](R
 ```bash
 cp .env.example .env      # secrets are generated on first boot, never committed
 docker compose up -d
-# open http://localhost:8080
+# open https://localhost:8443  (self-signed cert on first boot; expect a warning)
 ```
 
-(TLS at the Nginx edge lands in Phase 2; until then the stack binds to
-localhost only.)
+Then create the sole Owner account and sign in:
+
+```bash
+# bootstrap works exactly once — the first account is the Owner
+curl -k -X POST https://localhost:8443/api/v1/auth/bootstrap \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"you@example.com","password":"a-strong-password"}'
+```
+
+TLS terminates at Nginx (self-signed for localhost; swap in a real cert for
+anything exposed). JWT signing keys and the vault key are generated into a
+private `secrets` volume on first boot — never committed, never in env files.
 
 ## Repository layout
 

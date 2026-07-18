@@ -8,7 +8,7 @@ implementation plan under `docs/superpowers/plans/`.
 | Phase | Name | Delivers | Status |
 |-------|------|----------|--------|
 | 1 | Foundation | Repo, shared `harmony-core` package (event envelope, schemas, registry, Redis Streams bus), API service (health, recent events, WS stream), Orchestrator service (consumer loop, pipeline status), frontend shell (Mission Control skeleton in the design language), Docker Compose core profile, CI | **In progress** |
-| 2 | Auth & Security baseline | JWT + refresh rotation, Argon2id, roles (Owner/Trader/Viewer), MFA (TOTP), encrypted API-key vault, Nginx TLS + security headers, rate limiting, audit log | Planned |
+| 2 | Auth & Security baseline | JWT + refresh rotation, Argon2id, roles (Owner/Trader/Viewer), MFA (TOTP), encrypted API-key vault, Nginx TLS + security headers, rate limiting, audit log | **Done** 2026-07-18 |
 | 3 | Fincept Bridge | Headless `fincept-bridge` service producing `market.snapshot.v1` from upstream providers (Yahoo, FRED, etc.); graceful degradation rules; optional `--profile fincept-gui` (Xvfb + noVNC) | Planned |
 | 4 | TradingAgents integration | Pinned TradingAgents image, provider-profile propagation into its config, `trade.recommendation.v1` adapter, TradingAgents Console workspace | Planned |
 | 5 | Vibe-Trading integration | Pinned Vibe-Trading image, settings propagation, `trade.plan.v1` adapter, Vibe Trading Studio embed | Planned |
