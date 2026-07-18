@@ -66,6 +66,21 @@ services:
     networks: [harmony]
     restart: unless-stopped
 
+  tradingagents:
+    build:
+      context: .
+      dockerfile: services/tradingagents/Dockerfile
+    environment:
+      HARMONY_REDIS_URL: redis://redis:6379/0
+      # demo = offline deterministic recommendations; the real TradingAgents
+      # engine activates in Phase 7 (AI Provider Gateway).
+      HARMONY_ENGINE: ${HARMONY_ENGINE:-demo}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [harmony]
+    restart: unless-stopped
+
   fincept-bridge:
     build:
       context: .

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import signal
+from uuid import uuid4
 
 from harmony_core.bus import EventBus
 
@@ -30,7 +31,9 @@ async def run_once(
         except ProviderError as exc:
             logger.warning("skipping %s: %s", symbol, exc)
             continue
-        envelope = build_snapshot(quote)
+        # Each snapshot starts a new pipeline run; the id threads through every
+        # downstream stage for the "Explain This Trade" audit trail.
+        envelope = build_snapshot(quote, correlation_id=uuid4())
         await bus.publish(envelope)
         published.append(str(envelope.event_id))
         logger.info("published snapshot for %s (%s)", symbol, quote.source)
