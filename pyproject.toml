@@ -6,6 +6,7 @@ testpaths = [
     "packages/harmony_core/tests",
     "services/api/tests",
     "services/orchestrator/tests",
+    "services/fincept-bridge/tests",
 ]
 
 [tool.ruff]
