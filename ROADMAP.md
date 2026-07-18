@@ -11,7 +11,7 @@ implementation plan under `docs/superpowers/plans/`.
 | 2 | Auth & Security baseline | JWT + refresh rotation, Argon2id, roles (Owner/Trader/Viewer), MFA (TOTP), encrypted API-key vault, Nginx TLS + security headers, rate limiting, audit log | **Done** 2026-07-18 |
 | 3 | Fincept Bridge | Headless `fincept-bridge` service producing `market.snapshot.v1` from upstream providers (Yahoo, FRED, etc.); graceful degradation rules; optional `--profile fincept-gui` (Xvfb + noVNC) | **Done** 2026-07-18 |
 | 4 | TradingAgents integration | Pinned TradingAgents image, provider-profile propagation into its config, `trade.recommendation.v1` adapter, TradingAgents Console workspace | **Done** 2026-07-18 |
-| 5 | Vibe-Trading integration | Pinned Vibe-Trading image, settings propagation, `trade.plan.v1` adapter, Vibe Trading Studio embed | Planned |
+| 5 | Vibe-Trading integration | Pinned Vibe-Trading image, settings propagation, `trade.plan.v1` adapter, Vibe Trading Studio embed | **Done** 2026-07-18 |
 | 6 | Risk Engine & Broker Gateway | Final-gate risk engine (loss limits, drawdown, exposure, heat, kill switch), `BrokerAdapter` plugin interface, paper/demo adapter first, Demo/Live parity + MFA step-up | Planned |
 | 7 | AI Provider Gateway | Provider profiles in Postgres, key vault refs, per-role routing (deep/quick), propagation to services, fallback chain, cost & usage panel | Planned |
 | 8 | Update Orchestrator | Pinned-version tracking, GitHub Releases checks, changelog rendering, health-gated deploys, automatic rollback, System page | Planned |

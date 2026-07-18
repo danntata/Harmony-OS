@@ -81,6 +81,22 @@ services:
     networks: [harmony]
     restart: unless-stopped
 
+  vibetrading:
+    build:
+      context: .
+      dockerfile: services/vibetrading/Dockerfile
+    environment:
+      HARMONY_REDIS_URL: redis://redis:6379/0
+      HARMONY_ENGINE: ${HARMONY_VIBE_ENGINE:-demo}
+      HARMONY_ACCOUNT_EQUITY: ${HARMONY_ACCOUNT_EQUITY:-100000}
+      HARMONY_RISK_PCT: ${HARMONY_RISK_PCT:-1.0}
+      HARMONY_MODE: ${HARMONY_MODE:-demo}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [harmony]
+    restart: unless-stopped
+
   fincept-bridge:
     build:
       context: .
