@@ -99,6 +99,9 @@ class TradeExecutedV1(BaseModel):
     status: Literal["filled", "partial", "rejected"]
     fill_price: Decimal | None = None
     mode: TradeMode
+    # Symbol/direction carried through (additive, optional) for the journal.
+    symbol: str | None = None
+    direction: Direction | None = None
 
 
 PipelineStage = Literal["fincept", "tradingagents", "vibetrading", "risk", "broker"]

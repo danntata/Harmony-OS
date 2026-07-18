@@ -15,8 +15,8 @@ implementation plan under `docs/superpowers/plans/`.
 | 6 | Risk Engine & Broker Gateway | Final-gate risk engine (loss limits, drawdown, exposure, heat, kill switch), `BrokerAdapter` plugin interface, paper/demo adapter first, Demo/Live parity + MFA step-up | **Done** 2026-07-18 |
 | 7 | AI Provider Gateway | Provider profiles in Postgres, key vault refs, per-role routing (deep/quick), propagation to services, fallback chain, cost & usage panel | **Done** 2026-07-18 |
 | 8 | Update Orchestrator | Pinned-version tracking, GitHub Releases checks, changelog rendering, health-gated deploys, automatic rollback, System page | **Done** 2026-07-18 (System page UI in Phase 9) |
-| 9 | Mission Control UI buildout | Four-panel dashboard, live pipeline view, Explain This Trade, workspaces, full design language | Planned |
-| 10 | Features & polish | Journal, performance analytics, strategy library, prompt-to-strategy, notifications, watchlists, calendar, backup/restore, runbook, ASVS L2 checklist | Planned |
+| 9 | Mission Control UI buildout | Four-panel dashboard, live pipeline view, Explain This Trade, workspaces, full design language | **Done** 2026-07-18 (core; deeper workspace embeds + Explain-This-Trade tracked in Phase 10) |
+| 10 | Features & polish | Journal, performance analytics, strategy library, prompt-to-strategy, notifications, watchlists, calendar, backup/restore, runbook, ASVS L2 checklist | **In progress** |
 
 ## Hard rules carried through every phase
 

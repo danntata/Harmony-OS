@@ -125,6 +125,22 @@ class UpdateHistory(Base):
     actor: Mapped[str] = mapped_column(String(255))
 
 
+class JournalEntry(Base):
+    __tablename__ = "journal_entries"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    event_id: Mapped[str] = mapped_column(String(36), unique=True)  # idempotency
+    correlation_id: Mapped[str | None] = mapped_column(String(36), index=True, default=None)
+    symbol: Mapped[str | None] = mapped_column(String(32), default=None)
+    direction: Mapped[str | None] = mapped_column(String(8), default=None)
+    broker: Mapped[str] = mapped_column(String(64))
+    order_id: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16))
+    fill_price: Mapped[str | None] = mapped_column(String(32), default=None)
+    mode: Mapped[str] = mapped_column(String(8))
+
+
 class AuditEvent(Base):
     __tablename__ = "audit_events"
 

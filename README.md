@@ -38,17 +38,45 @@ TLS terminates at Nginx (self-signed for localhost; swap in a real cert for
 anything exposed). JWT signing keys and the vault key are generated into a
 private `secrets` volume on first boot — never committed, never in env files.
 
+## The trading pipeline
+
+Every service communicates only through versioned JSON events on Redis Streams:
+
+```
+fincept-bridge → tradingagents → vibetrading → risk-engine → broker-gateway → journal
+ market.snapshot   recommendation    plan          approved/rejected  executed
+```
+
+The **orchestrator** observes each stage and emits `pipeline.status.v1` (drives
+the live pipeline view). The **Risk Engine** is the final authority — nothing
+reaches a broker without passing it, in any mode. Upstream engines (TradingAgents,
+Vibe-Trading) run offline "demo" engines by default and switch to the real pinned
+services once an AI provider profile is configured.
+
 ## Repository layout
 
 ```
-packages/harmony_core/   shared event envelope, payload schemas, registry, Redis Streams bus
-services/api/            FastAPI gateway/BFF: health, recent events, WebSocket stream
-services/orchestrator/   event consumer loop, pipeline status events
-frontend/                Next.js Mission Control shell
-infra/nginx/             sole public entry point
-docs/events/             versioned event schema registry
-docs/superpowers/plans/  phase implementation plans
+packages/harmony_core/    event envelope, payload schemas, registry, Redis Streams bus, StageWorker
+services/api/             FastAPI gateway/BFF: auth, RBAC, MFA, vault, AI gateway, updates, journal, risk
+services/orchestrator/    observes the pipeline, emits pipeline.status events
+services/fincept-bridge/  market.snapshot.v1 producer (synthetic/yahoo providers)
+services/tradingagents/   trade.recommendation.v1 adapter (demo + real engine)
+services/vibetrading/     trade.plan.v1 adapter with position sizing
+services/risk-engine/     final risk gate + kill switch
+services/broker-gateway/  BrokerAdapter plugin interface + paper adapter → trade.executed.v1
+frontend/                 Next.js Mission Control + System pages (live data)
+infra/nginx/              sole public entry point (TLS)
+scripts/                  backup / restore
+docs/                     events registry, ASVS L2 checklist, runbook, fincept-gui, phase plans
 ```
+
+## Documentation
+
+- [ROADMAP.md](ROADMAP.md) — phased build status
+- [docs/events/README.md](docs/events/README.md) — event schema registry
+- [docs/runbook.md](docs/runbook.md) — operator runbook
+- [docs/security-asvs-l2.md](docs/security-asvs-l2.md) — OWASP ASVS L2 checklist
+- [docs/fincept-gui.md](docs/fincept-gui.md) — optional Fincept Workspace profile
 
 ## Development
 

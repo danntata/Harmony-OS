@@ -47,6 +47,8 @@ def make_handler(adapter: BrokerAdapter) -> object:
                     "status": fill.status,
                     "fill_price": str(fill.fill_price) if fill.fill_price is not None else None,
                     "mode": order.mode,
+                    "symbol": order.symbol,
+                    "direction": order.direction,
                 },
             )
         ]

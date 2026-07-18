@@ -16,9 +16,10 @@ from app import __version__
 from app.config import Settings, load_settings
 from app.db import init_db, make_engine, make_session_factory
 from app.deps import require_role
+from app.journal import record_execution
 from app.models import Role
 from app.ratelimit import RateLimiter
-from app.routes import ai, auth, risk, system, vault
+from app.routes import ai, auth, journal, risk, system, vault
 from app.secrets_store import SecretsStore
 from app.security import decode_access_token
 from harmony_core import EventEnvelope, validate_envelope
@@ -33,7 +34,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await init_db(app.state.engine)
+        # Background journal consumer: persist every executed trade.
+        journal_stop = asyncio.Event()
+
+        async def journal_handler(envelope: EventEnvelope) -> None:
+            if envelope.event == "trade.executed.v1":
+                await record_execution(app.state.session_factory, envelope)
+
+        journal_task = asyncio.create_task(
+            app.state.bus.consume("journal", "journal-1", journal_handler, stop=journal_stop)
+        )
         yield
+        journal_stop.set()
+        journal_task.cancel()
         await app.state.bus.close()
         await app.state.engine.dispose()
 
@@ -50,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(risk.router)
     app.include_router(ai.router)
     app.include_router(system.router)
+    app.include_router(journal.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
