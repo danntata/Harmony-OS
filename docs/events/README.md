@@ -22,7 +22,9 @@ version suffix (`.v2`) — existing versions are immutable.
 
 ### `market.snapshot.v1` — source: `fincept-bridge`
 `symbol`, `price` (decimal), `indicators` (map name→value), `news` (list of
-`{headline, sentiment}`), `regime` (string, e.g. `risk-on`), `as_of` (ISO-8601).
+`{headline, sentiment}`), `regime` (string, e.g. `risk-on`), `as_of` (ISO-8601),
+`data_source` (optional string — the upstream that actually supplied the data,
+e.g. `yahoo`/`synthetic`; surfaced in the UI for honest source labeling).
 
 ### `trade.recommendation.v1` — source: `tradingagents`
 `symbol`, `direction` (`LONG`|`SHORT`), `confidence` (0–1), `entry`,

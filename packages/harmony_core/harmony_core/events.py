@@ -46,6 +46,9 @@ class MarketSnapshotV1(BaseModel):
     news: list[NewsItem] = Field(default_factory=list)
     regime: str | None = None
     as_of: datetime
+    # Which upstream actually supplied this data (e.g. "yahoo", "synthetic").
+    # Additive optional field — surfaced in the UI for honest source labeling.
+    data_source: str | None = None
 
 
 class TradeRecommendationV1(BaseModel):

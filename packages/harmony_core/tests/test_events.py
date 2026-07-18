@@ -81,6 +81,26 @@ def test_unknown_event_warns_but_passes() -> None:
     assert any(issubclass(w.category, UnknownEventWarning) for w in caught)
 
 
+def test_market_snapshot_carries_optional_data_source() -> None:
+    from harmony_core.events import MarketSnapshotV1
+
+    with_source = MarketSnapshotV1.model_validate(
+        {
+            "symbol": "BTC-USD",
+            "price": "65000.00",
+            "indicators": {"ema20": 64000.0},
+            "as_of": "2026-07-18T12:00:00Z",
+            "data_source": "yahoo",
+        }
+    )
+    assert with_source.data_source == "yahoo"
+
+    without_source = MarketSnapshotV1.model_validate(
+        {"symbol": "BTC-USD", "price": "65000.00", "as_of": "2026-07-18T12:00:00Z"}
+    )
+    assert without_source.data_source is None
+
+
 def test_all_pipeline_events_registered() -> None:
     expected = {
         "market.snapshot.v1",
